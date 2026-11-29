@@ -76,7 +76,13 @@ export async function run(t) {
             if (now !== sig) { sig = now; sigT = Date.now(); }
             else if (Date.now() - sigT > 45000) {
               const moved = await page.evaluate(() => { const g = window.game, d = g.dialogue, b = `${g.state} ${d.idx} ${d.typing}`; (document.querySelector('.vn:not(.hidden)') ?? document.querySelector('.cine:not(.hidden)'))?.dispatchEvent(new MouseEvent('click', { bubbles: true })); return `${g.state} ${d.idx} ${d.typing}` !== b; });
-              stuckNote = moved ? 'touches stopped arriving, though a click sent straight to the page still worked' : 'nothing moved on, not even a click sent straight to the page';
+              const more = moved ? '' : await page.evaluate(() => {
+                const g = window.game, d = g.dialogue, b = `${g.state} ${d.idx} ${d.typing}`;
+                let thrown = '';
+                try { d.advance(); } catch (e) { thrown = ` (advance threw: ${e?.message})`; }
+                return `; calling advance() directly ${`${g.state} ${d.idx} ${d.typing}` !== b ? 'did' : 'did not'} move it on${thrown}; ${document.querySelectorAll('.vn').length} conversation layers, ${document.querySelectorAll('canvas').length} canvases, ${document.querySelectorAll('script[src]').length} scripts`;
+              });
+              stuckNote = moved ? 'touches stopped arriving, though a click sent straight to the page still worked' : 'nothing moved on, not even a click sent straight to the page' + more;
               if (moved) { inputStalled = true; break; }
               sigT = Date.now();
             }
