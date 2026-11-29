@@ -111,7 +111,8 @@ export class Director {
     const r = this.run;
     if (!r) { this.game.setState('play'); return; }
     r.t = Math.min(r.dur, r.t + dt);
-    r.update(r.t, dt);
+    // a scene that throws ends instead of holding the game in a cutscene forever (the error goes to the log)
+    try { r.update(r.t, dt); } catch (err) { console.error(err); r.t = r.dur; }
     const w = this.game.world;
     for (const a of r.actors) if (a.model) { a.model.root.visible = true; a.model.root.position.set(a.x, a.y, a.z); a.model.root.rotation.y = a.facing; a.model.update(dt); }
     w.fx.update(dt * 0.15);

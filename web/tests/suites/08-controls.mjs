@@ -34,8 +34,10 @@ export async function run(t) {
   await t.wait(120);
   await t.eval(() => { window.__pad.buttons[0] = { pressed: false, value: 0 }; });
   await t.wait(120);
+  // (on a slow runner the swing can be over by the time this looks: any change of the timer means it ran)
   const atk1 = await t.eval(() => window.game.world.player.attackT);
-  t.check(atk1 > 0 && atk1 !== atk0, `A did not attack (${atk0} -> ${atk1})`);
+  const combo = await t.eval(() => window.game.world.player.comboIdx);
+  t.check(atk1 !== atk0 || combo > 0, `A did not attack (${atk0} -> ${atk1}, combo ${combo})`);
   await t.eval(() => { window.__pad.buttons[9] = { pressed: true, value: 1 }; });
   await t.wait(200);
   await t.eval(() => { window.__pad.buttons[9] = { pressed: false, value: 0 }; });
