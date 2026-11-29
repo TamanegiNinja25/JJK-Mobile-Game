@@ -80,7 +80,11 @@ export async function run(t) {
                 const g = window.game, d = g.dialogue, b = `${g.state} ${d.idx} ${d.typing}`;
                 let thrown = '';
                 try { d.advance(); } catch (e) { thrown = ` (advance threw: ${e?.message})`; }
-                return `; calling advance() directly ${`${g.state} ${d.idx} ${d.typing}` !== b ? 'did' : 'did not'} move it on${thrown}; ${document.querySelectorAll('.vn').length} conversation layers, ${document.querySelectorAll('canvas').length} canvases, ${document.querySelectorAll('script[src]').length} scripts`;
+                const vis = document.querySelector('.vn'), own = d.root;
+                const b2 = `${g.state} ${d.idx} ${d.typing}`;
+                own?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+                const ownClick = `${g.state} ${d.idx} ${d.typing}` !== b2 ? 'did' : 'did not';
+                return `; calling advance() directly ${`${g.state} ${d.idx} ${d.typing}` !== b ? 'did' : 'did not'} move it on${thrown}; a click on the game's own layer ${ownClick}; the layer on screen ${vis === own ? 'is' : 'is NOT'} the game's (game's attached ${own?.isConnected}, classes "${own?.className}", on screen "${vis?.className}"); ${document.querySelectorAll('.vn').length} conversation layers, ${document.querySelectorAll('canvas').length} canvases`;
               });
               stuckNote = moved ? 'touches stopped arriving, though a click sent straight to the page still worked' : 'nothing moved on, not even a click sent straight to the page' + more;
               if (moved) { inputStalled = true; break; }
