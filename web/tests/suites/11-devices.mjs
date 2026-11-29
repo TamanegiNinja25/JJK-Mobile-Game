@@ -33,6 +33,9 @@ export async function run(t) {
       // taps go straight to Chrome's touch input: Playwright's own tap waits for an acknowledgement that a
       // software-rendered page at a few frames a second can take longer to give than the test allows
       const cdp = await ctx.newCDPSession(page);
+      // THROTTLE=6 slows the CPU for the whole run, to reproduce a slow CI runner
+      const slowAll = +(process.env.THROTTLE || 1);
+      if (slowAll > 1) await cdp.send('Emulation.setCPUThrottlingRate', { rate: slowAll });
       const tapAt = async (x, y) => {
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y, id: 9 }] });
         await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
@@ -185,7 +188,7 @@ export async function run(t) {
       await page.evaluate(() => { window.__perf = []; });
       await page.waitForTimeout(4000);
       const perf = await page.evaluate(() => { const p = window.__perf; window.__perf = undefined; return p; });
-      if (SLOW.has(dev)) await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+      if (SLOW.has(dev)) await cdp.send('Emulation.setCPUThrottlingRate', { rate: slowAll });
       // the median frame: one hitch (a model built, a texture uploaded) doesn't speak for the game's pace
       const sorted = perf.map(f => f[0]).sort((a, b) => a - b);
       const upd = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
