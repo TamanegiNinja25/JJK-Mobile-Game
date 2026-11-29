@@ -53,15 +53,22 @@ export async function run(t) {
       await page.waitForTimeout(2500);
       // taps through dialogue and cutscenes until the game has stayed in play for a moment (an intro can start
       // a little after the opening, so this runs again before each check)
+      // A slow runner can take minutes over the opening, so this goes by time, not by a count of taps. A
+      // conversation that asks a question gets its first answer tapped.
       const settle = async () => {
-        for (let calm = 0, i = 0; calm < 8 && i < 600; i++) {
+        const until = Date.now() + 300000;
+        for (let calm = 0; calm < 8 && Date.now() < until;) {
           const st = await page.evaluate(() => window.game.state);
           if (st === 'play') { calm++; await page.waitForTimeout(250); continue; }
-          calm = 0; await tapAt(W / 2, H * 0.4); await page.waitForTimeout(120);
+          calm = 0;
+          const choice = await page.evaluate(() => { const c = [...document.querySelectorAll('.vn-choice')].find(e => e.offsetParent !== null); if (!c) return null; const r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
+          if (choice) await tapAt(choice[0], choice[1]); else await tapAt(W / 2, H * 0.4);
+          await page.waitForTimeout(150);
         }
       };
+      const where = () => page.evaluate(() => { const g = window.game, vis = (s) => !!document.querySelector(s) && !document.querySelector(s).classList.contains('hidden') && document.querySelector(s).offsetParent !== null; return `state ${g.state}, cutscene ${g.director?.busy}, dialogue ${g.dialogue?.active}, choices ${document.querySelectorAll('.vn-choice').length}, fade ${vis('.fade')}`; });
       await settle();
-      t.check(await page.evaluate(() => window.game.state) === 'play', `${tag}: taps did not get through the opening`);
+      t.check(await page.evaluate(() => window.game.state) === 'play', `${tag}: taps did not get through the opening (${await where()})`);
       await page.evaluate(() => window.game.cheatToggle('god'));
 
       // the HUD fits the screen and no two buttons overlap
