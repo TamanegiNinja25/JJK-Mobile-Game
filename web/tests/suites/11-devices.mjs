@@ -58,10 +58,12 @@ export async function run(t) {
       // a little after the opening, so this runs again before each check)
       // A slow runner can take minutes over the opening, so this goes by time, not by a count of taps. A
       // conversation that asks a question gets its first answer tapped.
+      const seenLines = new Set();
       const settle = async () => {
         const until = Date.now() + 300000;
         for (let calm = 0; calm < 8 && Date.now() < until;) {
           const st = await page.evaluate(() => window.game.state);
+          if (st === 'dialogue') seenLines.add(await page.evaluate(() => { const d = window.game.dialogue; return `${d.idx}/${d.lines.length} ${(d.lines[d.idx]?.text ?? '').slice(0, 30)}`; }));
           if (st === 'play') { calm++; await page.waitForTimeout(250); continue; }
           calm = 0;
           const choice = await page.evaluate(() => { const c = [...document.querySelectorAll('.vn-choice')].find(e => e.offsetParent !== null); if (!c) return null; const r = c.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
@@ -70,7 +72,7 @@ export async function run(t) {
         }
       };
       const under = (x, y) => page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); if (!e) return 'nothing'; const path = []; for (let n = e; n && n !== document.body && path.length < 4; n = n.parentElement) path.push(n.tagName.toLowerCase() + (n.className && typeof n.className === 'string' ? '.' + n.className.trim().split(/\s+/).join('.') : '')); return path.join(' < '); }, [x, y]);
-      const where = () => page.evaluate(() => { const g = window.game, vis = (s) => !!document.querySelector(s) && !document.querySelector(s).classList.contains('hidden') && document.querySelector(s).offsetParent !== null; return `state ${g.state}, cutscene ${g.director?.busy}, dialogue ${g.dialogue?.active}, choices ${document.querySelectorAll('.vn-choice').length}, fade ${vis('.fade')}`; });
+      const where = async () => (await page.evaluate(() => { const g = window.game, vis = (s) => !!document.querySelector(s) && !document.querySelector(s).classList.contains('hidden') && document.querySelector(s).offsetParent !== null; const d = g.dialogue; return `state ${g.state}, cutscene ${g.director?.busy}, dialogue ${d?.active} at line ${d?.idx}/${d?.lines?.length} "${(d?.lines?.[d.idx]?.text ?? '').slice(0, 40)}" typing ${d?.typing}, choices ${document.querySelectorAll('.vn-choice').length}, fade ${vis('.fade')}`; })) + `, ${seenLines.size} different lines seen`;
       await settle();
       t.check(await page.evaluate(() => window.game.state) === 'play', `${tag}: taps did not get through the opening (${await where()}; under the tap: ${await under(W / 2, H * 0.4)})`);
       await page.evaluate(() => window.game.cheatToggle('god'));
