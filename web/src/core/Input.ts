@@ -89,7 +89,8 @@ export class Input {
     };
     zone.addEventListener('touchstart', (e) => {
       this.usingTouch = true;
-      if (this.joyId !== null) return;
+      // a finger already steering keeps the stick, unless its touch was lost without an end (the system took it)
+      if (this.joyId !== null && Array.from(e.touches).some(t => t.identifier === this.joyId)) return;
       const t = e.changedTouches[0];
       start(t.identifier, t.clientX, t.clientY);
       e.preventDefault();
@@ -160,12 +161,18 @@ export class Input {
   }
   isHeld(a: Action) { return this.enabled && this.held.has(a); }
   clearPressed() { this.pressedQ.clear(); }
+  /**
+   * Lets go of buttons and queued presses when play pauses (a scene, a menu, a map change). A finger held on the
+   * joystick stays tracked: movement is off while input is disabled, and when play comes back the player walks
+   * on without the finger having to be lifted and put down again.
+   */
   releaseAll() {
     this.held.clear();
     this.pressedQ.clear();
-    this.joyActive = false;
-    this.joyId = null;
-    if (this.joyBase) this.joyBase.style.display = 'none';
+    if (this.joyId === null) {
+      this.joyActive = false;
+      if (this.joyBase) this.joyBase.style.display = 'none';
+    }
     void this.joyKnob;
   }
   /**

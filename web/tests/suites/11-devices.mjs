@@ -5,7 +5,7 @@ import { devices } from 'playwright';
 
 // screen sizes, pixel ratios, user agents and touch of real devices (the iPhone and iPad ones run Chromium with
 // Safari's size and agent: the layout and touch handling are what is checked, not WebKit itself)
-const DEVICES = (process.env.DEVICES ?? 'iPhone SE landscape,iPhone 15 Pro Max landscape,iPad Pro 11 landscape,Pixel 7 landscape,Galaxy S9+ landscape').split(',');
+const DEVICES = (process.env.DEVICES || 'iPhone SE landscape,iPhone 15 Pro Max landscape,iPad Pro 11 landscape,Pixel 7 landscape,Galaxy S9+ landscape').split(',');
 // the low-end case: a phone CPU about four times slower than this machine's
 const SLOW = new Set(['Galaxy S9+ landscape', 'iPhone SE landscape']);
 
@@ -84,17 +84,47 @@ export async function run(t) {
       t.check(!lay.over.length, `${tag}: buttons overlap: ${lay.over.join('; ')}`);
       t.check(!lay.small.length, `${tag}: buttons under 36 px: ${lay.small.join(', ')}`);
 
-      // the touch joystick walks the player (a finger dragged on the left half)
+      // the touch joystick walks the player (a finger dragged on the left half). If a scene starts during the
+      // drag, it is tapped through with a second finger while the first stays down, as a player would.
+      const pos = () => page.evaluate(() => [window.game.world.player.x, window.game.world.player.z]);
+      const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+      const walk = async (fx, fy, label) => {
+        await settle();
+        const p0 = await pos();
+        await touch('touchStart', [{ x: fx, y: fy, id: 1 }]);
+        let fp = { x: fx, y: fy, id: 1 };
+        for (let i = 1; i <= 6; i++) { fp = { x: fx + i * 12, y: fy, id: 1 }; await touch('touchMove', [fp]); await page.waitForTimeout(40); }
+        let moved = 0;
+        for (let i = 0; i < 100 && moved <= 0.6; i++) {
+          if (await page.evaluate(() => window.game.state) !== 'play') {
+            await touch('touchStart', [fp, { x: W * 0.75, y: H * 0.3, id: 9 }]);
+            await touch('touchEnd', [fp]);
+          }
+          await page.waitForTimeout(250);
+          const p = await pos();
+          moved = Math.hypot(p[0] - p0[0], p[1] - p0[1]);
+        }
+        const why = await page.evaluate(() => { const g = window.game, i = g.input; return `state ${g.state}, finger ${i.joyId}, stick ${i.joyActive}, input ${i.enabled}`; });
+        await touch('touchEnd', []);
+        const p1 = await pos();
+        t.check(moved > 0.6 && p1[0] > p0[0], `${tag}: ${label} moved the player ${moved.toFixed(2)} m (${why})`);
+      };
+      await walk(W * 0.22, H * 0.65, 'joystick');
+      // a finger held through a pause (a scene, a map change) keeps steering once play is back
       await settle();
-      const p0 = await page.evaluate(() => [window.game.world.player.x, window.game.world.player.z]);
-      const fx = W * 0.22, fy = H * 0.65;
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: fx, y: fy, id: 1 }] });
-      for (let i = 1; i <= 6; i++) { await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: fx + i * 12, y: fy, id: 1 }] }); await page.waitForTimeout(40); }
-      await page.waitForFunction((p0) => Math.hypot(window.game.world.player.x - p0[0], window.game.world.player.z - p0[1]) > 0.6, p0, { timeout: 25000 }).catch(() => {});
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
-      const p1 = await page.evaluate(() => [window.game.world.player.x, window.game.world.player.z]);
-      const moved = Math.hypot(p1[0] - p0[0], p1[1] - p0[1]);
-      t.check(moved > 0.6 && p1[0] > p0[0], `${tag}: joystick moved the player ${moved.toFixed(2)} m`);
+      {
+        const fx = W * 0.22, fy = H * 0.65;
+        const p0 = await pos();
+        await touch('touchStart', [{ x: fx, y: fy, id: 1 }]);
+        await page.evaluate(() => { window.game.setState('menu'); window.game.setState('play'); });
+        for (let i = 1; i <= 6; i++) { await touch('touchMove', [{ x: fx + i * 12, y: fy, id: 1 }]); await page.waitForTimeout(40); }
+        await page.waitForFunction((p0) => Math.hypot(window.game.world.player.x - p0[0], window.game.world.player.z - p0[1]) > 0.6 || window.game.state !== 'play', p0, { timeout: 25000 }).catch(() => {});
+        const st = await page.evaluate(() => window.game.state);
+        await touch('touchEnd', []);
+        const p1 = await pos();
+        // (a scene that began on its own stops the walk; that is not what this checks)
+        if (st === 'play') t.check(Math.hypot(p1[0] - p0[0], p1[1] - p0[1]) > 0.6, `${tag}: the joystick let go of a finger held through a pause`);
+      }
 
       // tapping the attack button swings
       await settle();

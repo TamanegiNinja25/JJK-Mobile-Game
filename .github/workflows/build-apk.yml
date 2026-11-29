@@ -122,8 +122,12 @@ jobs:
           - part: sorcerers 2
             suites: classes
             classes: toji,gojo,maki,todo,inumaki,panda,choso,hakari
+          - part: phones
+            suites: devices
+            devices: iPhone SE landscape,Pixel 7 landscape
           - part: phones and tablets
             suites: devices
+            devices: Galaxy S9+ landscape,iPhone 15 Pro Max landscape,iPad Pro 11 landscape
     steps:
       - uses: actions/checkout@v6
 
@@ -148,6 +152,7 @@ jobs:
         working-directory: web
         env:
           CLASSES: ${{ matrix.classes }}
+          DEVICES: ${{ matrix.devices }}
         run: node tests/run.mjs ${{ matrix.suites }}
 
       - name: Keep screenshots of failures
