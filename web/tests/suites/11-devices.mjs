@@ -24,6 +24,10 @@ export async function run(t) {
       const ctx = await browser.newContext({ ...spec });
       // record vibration requests (a desktop browser has no vibrator)
       await ctx.addInitScript(() => { window.__buzz = []; navigator.vibrate = (p) => { window.__buzz.push(p); return true; }; });
+      // Low graphics: CI draws in software, and at a sharp screen's pixel ratio with shadows a frame of the opening
+      // can take seconds (quality only drops by itself in free play). Layout, touch and the game's own update time
+      // are what this suite checks, not drawing.
+      await ctx.addInitScript(() => { const k = 'cursedChronicles.settings'; let s = {}; try { s = JSON.parse(localStorage.getItem(k) ?? '{}'); } catch { /* fresh */ } s.quality = 'low'; s.autoQ = false; localStorage.setItem(k, JSON.stringify(s)); });
       // a CI runner draws in software and can be several times slower than a desktop: generous limits
       ctx.setDefaultTimeout(120000); ctx.setDefaultNavigationTimeout(120000);
       const page = await ctx.newPage();
