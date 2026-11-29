@@ -20,7 +20,7 @@ export async function run(t) {
     for (let attempt = 1; ; attempt++) {
       const fails = [];
       const T = { check: (ok, m) => { if (!ok) fails.push(m); }, fail: (m) => fails.push(m) };
-      let line = '';
+      let line = '', inputStalled = false;
       const ctx = await browser.newContext({ ...spec });
       // record vibration requests (a desktop browser has no vibrator)
       await ctx.addInitScript(() => { window.__buzz = []; navigator.vibrate = (p) => { window.__buzz.push(p); return true; }; });
@@ -65,10 +65,21 @@ export async function run(t) {
         // A slow runner can take minutes over the opening, so this goes by time, not by a count of taps. A
         // conversation that asks a question gets its first answer tapped.
         const seenLines = new Set();
+        let stuckNote = '';
         const settle = async () => {
           const until = Date.now() + 300000;
-          let lastLook = Date.now();
+          let lastLook = Date.now(), sig = '', sigT = Date.now();
           for (let calm = 0; calm < 8 && Date.now() < until;) {
+            // no progress for 45 s: does a click sent straight to the page move things on? If so the game is
+            // fine and the browser's touch input has stopped (seen only on CI); that counts like stopped frames
+            const now = await page.evaluate(() => { const g = window.game, d = g.dialogue; return `${g.state} ${d.idx} ${d.typing} ${g.director?.busy}`; });
+            if (now !== sig) { sig = now; sigT = Date.now(); }
+            else if (Date.now() - sigT > 45000) {
+              const moved = await page.evaluate(() => { const g = window.game, d = g.dialogue, b = `${g.state} ${d.idx} ${d.typing}`; (document.querySelector('.vn:not(.hidden)') ?? document.querySelector('.cine:not(.hidden)'))?.dispatchEvent(new MouseEvent('click', { bubbles: true })); return `${g.state} ${d.idx} ${d.typing}` !== b; });
+              stuckNote = moved ? 'touches stopped arriving, though a click sent straight to the page still worked' : 'nothing moved on, not even a click sent straight to the page';
+              if (moved) { inputStalled = true; break; }
+              sigT = Date.now();
+            }
             // every half minute: are frames still being drawn? (if not, no tap will ever land)
             if (Date.now() - lastLook > 30000) {
               lastLook = Date.now();
@@ -84,7 +95,7 @@ export async function run(t) {
           }
         };
         const under = (x, y) => page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); if (!e) return 'nothing'; const path = []; for (let n = e; n && n !== document.body && path.length < 4; n = n.parentElement) path.push(n.tagName.toLowerCase() + (n.className && typeof n.className === 'string' ? '.' + n.className.trim().split(/\s+/).join('.') : '')); return path.join(' < '); }, [x, y]);
-        const where = async () => (await page.evaluate(() => { const g = window.game, vis = (s) => !!document.querySelector(s) && !document.querySelector(s).classList.contains('hidden') && document.querySelector(s).offsetParent !== null; const d = g.dialogue; return `state ${g.state}, cutscene ${g.director?.busy}, dialogue ${d?.active} at line ${d?.idx}/${d?.lines?.length} "${(d?.lines?.[d.idx]?.text ?? '').slice(0, 40)}" typing ${d?.typing}, choices ${document.querySelectorAll('.vn-choice').length}, fade ${vis('.fade')}`; })) + `, ${seenLines.size} different lines seen` + await page.evaluate(() => { const L = window.__dbg?.errlog, gl = window.game.r?.gl?.getContext?.(); const errs = L ? L.errorReport().split('\n').slice(5).filter(Boolean).slice(-3).join(' / ').slice(0, 400) : ''; return `, webgl ${gl?.isContextLost?.() ? 'LOST' : 'ok'}, ${L?.errorCount() ?? 0} logged errors${errs ? ': ' + errs : ''}`; });
+        const where = async () => (await page.evaluate(() => { const g = window.game, vis = (s) => !!document.querySelector(s) && !document.querySelector(s).classList.contains('hidden') && document.querySelector(s).offsetParent !== null; const d = g.dialogue; return `state ${g.state}, cutscene ${g.director?.busy}, dialogue ${d?.active} at line ${d?.idx}/${d?.lines?.length} "${(d?.lines?.[d.idx]?.text ?? '').slice(0, 40)}" typing ${d?.typing}, choices ${document.querySelectorAll('.vn-choice').length}, fade ${vis('.fade')}`; })) + `, ${seenLines.size} different lines seen${stuckNote ? ', ' + stuckNote : ''}` + await page.evaluate(() => { const L = window.__dbg?.errlog, gl = window.game.r?.gl?.getContext?.(); const errs = L ? L.errorReport().split('\n').slice(5).filter(Boolean).slice(-3).join(' / ').slice(0, 400) : ''; return `, webgl ${gl?.isContextLost?.() ? 'LOST' : 'ok'}, ${L?.errorCount() ?? 0} logged errors${errs ? ': ' + errs : ''}`; });
         await settle();
         T.check(await page.evaluate(() => window.game.state) === 'play', `${tag}: taps did not get through the opening (${await where()}; under the tap: ${await under(W / 2, H * 0.4)})`);
         await page.evaluate(() => window.game.cheatToggle('god'));
@@ -214,10 +225,10 @@ export async function run(t) {
         await page.screenshot({ path: new URL(`../fail-dev-${tag.replace(/\W+/g, '_')}.png`, import.meta.url).pathname }).catch(() => {});
       }
       for (const e of errs) T.fail(`${tag}: page error: ${e.split('\n')[0]}`);
-      const stalled = fails.length ? await page.evaluate(() => new Promise(r => { let ok = false; requestAnimationFrame(() => { ok = true; r(false); }); setTimeout(() => { if (!ok) r(true); }, 8000); })).catch(() => true) : false;
+      const stalled = !fails.length ? false : inputStalled ? true : await page.evaluate(() => new Promise(r => { let ok = false; requestAnimationFrame(() => { ok = true; r(false); }); setTimeout(() => { if (!ok) r(true); }, 8000); })).catch(() => true);
       await ctx.close();
-      if (fails.length && stalled && attempt < 2) { console.log(`    ${tag}: the browser stopped drawing frames; trying this device again in a fresh tab`); continue; }
-      for (const m of fails) t.fail(stalled ? `${m} [the browser had stopped drawing frames]` : m);
+      if (fails.length && stalled && attempt < 2) { console.log(`    ${tag}: the browser stopped ${inputStalled ? 'delivering touches' : 'drawing frames'}; trying this device again in a fresh tab`); continue; }
+      for (const m of fails) t.fail(stalled ? `${m} [the browser had stopped ${inputStalled ? 'delivering touches' : 'drawing frames'}]` : m);
       if (line) results.push(line);
       break;
     }
