@@ -115,7 +115,7 @@ jobs:
       matrix:
         include:
           - part: game
-            suites: smoke saves bosses world sound webapp controls endgame japanese models
+            suites: smoke saves bosses world sound webapp controls endgame japanese models visual
           - part: sorcerers 1
             suites: classes
             classes: yuji,megumi,nobara,sukunaYuji,sukunaMegumi,heianSukuna,moduloYuji,yuta
