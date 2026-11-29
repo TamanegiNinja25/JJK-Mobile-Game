@@ -1,0 +1,22 @@
+{
+"Error log": "エラーログ",
+"{n} errors recorded on this phone. The log stays on this phone and is never sent anywhere. If something goes wrong, copy it or save it as a file and pass it on with your report.": "この端末に{n}件のエラーが記録されています。ログはこの端末に残るだけで、どこにも送信されません。不具合があったときは、コピーするかファイルに保存して、報告と一緒に送ってください。",
+"No errors recorded. The log stays on this phone and is never sent anywhere. If something goes wrong, copy it or save it as a file and pass it on with your report.": "記録されたエラーはありません。ログはこの端末に残るだけで、どこにも送信されません。不具合があったときは、コピーするかファイルに保存して、報告と一緒に送ってください。",
+"Copy": "コピー",
+"Save as file": "ファイルに保存",
+"Clear": "消去",
+"Error log copied to the clipboard.": "エラーログをクリップボードにコピーした。",
+"Error log saved in Downloads.": "エラーログをダウンロードに保存した。",
+"Error log ready: choose where to send it.": "エラーログの準備ができた。送り先を選んでください。",
+"Error log downloaded.": "エラーログをダウンロードした。",
+"The error log could not be saved.": "エラーログを保存できなかった。",
+"Error log cleared.": "エラーログを消去した。",
+"Hand": "利き手",
+"Right-handed": "右利き",
+"Left-handed": "左利き",
+"Attack warnings": "攻撃の予告",
+"High contrast": "高コントラスト",
+"Left-handed puts the joystick on the right and the attack and skill buttons on the left. High contrast draws every warning on the ground in bright yellow with a dark outline, easier to see with colour blindness or on bright floors.": "左利きにすると、スティックが右側に、攻撃と術式のボタンが左側に移ります。高コントラストにすると、地面の攻撃予告がすべて黒い縁取りの明るい黄色になり、色覚に特性があっても、明るい床の上でも見やすくなります。",
+"Achievement: {s} — Unlock {n} extra sorcerers.": "実績：{s}・追加の術師を{n}人解放する。",
+"Achievement: {s} — Unlock every sorcerer.": "実績：{s}・全ての術師を解放する。"
+}

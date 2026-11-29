@@ -96,12 +96,12 @@ final class GameBridge {
      */
     @JavascriptInterface
     public String saveText(String name, String text) {
-        if (name == null || text == null || !name.matches("cursed-chronicles-[A-Za-z0-9._-]{1,60}\\.json") || text.length() > 8_000_000) return "";
+        if (name == null || text == null || !name.matches("cursed-chronicles-[A-Za-z0-9._-]{1,60}\\.(json|txt)") || text.length() > 8_000_000) return "";
         if (Build.VERSION.SDK_INT >= 29) {
             try {
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
-                v.put(MediaStore.MediaColumns.MIME_TYPE, "application/json");
+                v.put(MediaStore.MediaColumns.MIME_TYPE, name.endsWith(".txt") ? "text/plain" : "application/json");
                 Uri uri = app.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
                 if (uri != null) {
                     try (OutputStream out = app.getContentResolver().openOutputStream(uri)) {

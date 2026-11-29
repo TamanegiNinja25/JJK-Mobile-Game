@@ -93,6 +93,10 @@ export class Game {
     calm: 'off' as 'on' | 'off',
     /** text size for dialogue, menus, quest tracker and messages */
     textSize: 1 as number,
+    /** left-handed controls: the joystick on the right, the attack and skill buttons on the left */
+    hand: 'right' as 'right' | 'left',
+    /** attack warnings on the ground: each attack's own colour, or bright yellow with a dark outline for everything */
+    warnings: 'normal' as 'normal' | 'bold',
   };
   hints = new QuestHints(this);
   private last = performance.now();
@@ -306,6 +310,8 @@ export class Game {
     const ts = [1, 1.15, 1.3].includes(+s.textSize) ? +s.textSize : 1;
     document.documentElement.style.setProperty('--ts', String(ts));
     document.documentElement.classList.toggle('ts', ts > 1);
+    document.documentElement.classList.toggle('lefty', s.hand === 'left');
+    this.world.fx.boldWarnings = s.warnings === 'bold';
     setHaptics(s.vibration !== 'off');
     this.applyUiScale();
     this.saveSettings();

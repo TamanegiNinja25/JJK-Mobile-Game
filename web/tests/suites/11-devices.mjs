@@ -65,6 +65,10 @@ export async function run(t) {
       await page.evaluate(() => window.game.cheatToggle('god'));
 
       // the HUD fits the screen and no two buttons overlap
+      let hudZoom = '';
+      for (const hand of ['right', 'left']) {
+      await page.evaluate((h) => { const g = window.game; g.settings.hand = h; g.applySettings(); }, hand);
+      await page.waitForTimeout(200);
       const lay = await page.evaluate(([W, H]) => {
         const rect = (e) => e.getBoundingClientRect();
         const btns = [...document.querySelectorAll('.act, .hud-portrait')].filter(e => e.offsetParent !== null).map(e => ({ c: e.className, r: rect(e) }));
@@ -77,12 +81,28 @@ export async function run(t) {
           if (ix > 6 && iy > 6) over.push(`${acts[i].c} / ${acts[j].c}`);
         }
         const small = acts.filter(b => Math.min(b.r.width, b.r.height) < 36).map(b => b.c);
-        return { n: acts.length, off, over, small, zoom: getComputedStyle(document.documentElement).getPropertyValue('--hud-zoom').trim() };
+        // nothing in the top corners (portrait, bars, quest tracker, menu buttons, minimap, gold) under a button
+        const corner = [...document.querySelectorAll('.top-left > *, .top-right > .hud-row, .top-right > *, .mm-row > *')].filter(e => e.offsetParent !== null && e.className !== 'mm-row').map(e => ({ c: e.className, r: rect(e) }));
+        // buttons and the minimap are round: two circles, or a circle and a box, are compared by their real shapes
+        const round = (c) => /\b(act|minimap)\b/.test(c);
+        const hit = (a, b) => {
+          const ca = { x: (a.r.left + a.r.right) / 2, y: (a.r.top + a.r.bottom) / 2, r: a.r.width / 2 };
+          if (round(b.c)) { const cb = { x: (b.r.left + b.r.right) / 2, y: (b.r.top + b.r.bottom) / 2, r: b.r.width / 2 }; return Math.hypot(ca.x - cb.x, ca.y - cb.y) < ca.r + cb.r - 2; }
+          const nx = Math.max(b.r.left, Math.min(ca.x, b.r.right)), ny = Math.max(b.r.top, Math.min(ca.y, b.r.bottom));
+          return Math.hypot(ca.x - nx, ca.y - ny) < ca.r - 2;
+        };
+        const covered = [];
+        for (const a of acts) for (const b of corner) if (hit(a, b)) covered.push(`${a.c} over ${b.c}`);
+        return { n: acts.length, off, over, small, covered, zoom: getComputedStyle(document.documentElement).getPropertyValue('--hud-zoom').trim() };
       }, [W, H]);
-      t.check(lay.n >= 8, `${tag}: only ${lay.n} action buttons visible`);
-      t.check(!lay.off.length, `${tag}: off screen: ${lay.off.join(', ')}`);
-      t.check(!lay.over.length, `${tag}: buttons overlap: ${lay.over.join('; ')}`);
-      t.check(!lay.small.length, `${tag}: buttons under 36 px: ${lay.small.join(', ')}`);
+      t.check(lay.n >= 8, `${tag}${hand === 'left' ? ' (left-handed)' : ''}: only ${lay.n} action buttons visible`);
+      t.check(!lay.off.length, `${tag}${hand === 'left' ? ' (left-handed)' : ''}: off screen: ${lay.off.join(', ')}`);
+      t.check(!lay.over.length, `${tag}${hand === 'left' ? ' (left-handed)' : ''}: buttons overlap: ${lay.over.join('; ')}`);
+      t.check(!lay.small.length, `${tag}${hand === 'left' ? ' (left-handed)' : ''}: buttons under 36 px: ${lay.small.join(', ')}`);
+      t.check(!lay.covered.length, `${tag}${hand === 'left' ? ' (left-handed)' : ''}: ${lay.covered.join('; ')}`);
+      if (hand === 'right') hudZoom = lay.zoom;
+      }
+      await page.evaluate(() => { const g = window.game; g.settings.hand = 'right'; g.applySettings(); });
 
       // the touch joystick walks the player (a finger dragged on the left half). If a scene starts during the
       // drag, it is tapped through with a second finger while the first stays down, as a player would.
@@ -162,7 +182,7 @@ export async function run(t) {
       const upd = sorted.length ? sorted[Math.floor(sorted.length / 2)] : 0;
       // only the game's logic is judged: drawing here is done by a software GPU, far slower than any phone's
       t.check(perf.length > 0 && upd < 40, `${tag}: game update ${upd.toFixed(1)} ms per frame`);
-      results.push(`${tag} ${W}x${H}${SLOW.has(dev) ? ' (CPU ÷4)' : ''}: zoom ${lay.zoom || 1}, update ${upd.toFixed(1)} ms`);
+      results.push(`${tag} ${W}x${H}${SLOW.has(dev) ? ' (CPU ÷4)' : ''}: zoom ${hudZoom || 1}, update ${upd.toFixed(1)} ms`);
     } catch (e) {
       t.fail(`${tag}: ${(e?.message ?? e).split('\n').slice(0, 3).join(' / ')}`);
       await page.screenshot({ path: new URL(`../fail-dev-${tag.replace(/\W+/g, '_')}.png`, import.meta.url).pathname }).catch(() => {});

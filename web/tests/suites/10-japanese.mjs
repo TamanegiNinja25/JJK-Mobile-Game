@@ -1,3 +1,5 @@
+import { readFileSync, readdirSync } from 'node:fs';
+
 export const name = 'japanese';
 export const about = 'the Japanese option: title, menus, HUD and dialogue are translated, with nothing breaking';
 
@@ -62,8 +64,39 @@ export async function run(t) {
   await t.page.keyboard.press('Escape');
   await t.wait(300);
   const left = await t.eval(() => [...window.__dbg.i18n.missing]);
-  t.note(`${dictSize} strings, ${left.length} seen untranslated`);
   if (left.length) console.log('    untranslated:', left.join(' | '));
+
+  // the dictionary files themselves: no string translated two different ways (the later file would silently win),
+  // and every mention of a character uses that character's Japanese name
+  const dir = new URL('../../static/lang/ja/', import.meta.url);
+  const seen = new Map(), twice = [];
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.json')).sort()) {
+    for (const [k, v] of Object.entries(JSON.parse(readFileSync(new URL(f, dir), 'utf8')))) {
+      if (seen.has(k) && seen.get(k).v !== v) twice.push(`"${k.slice(0, 50)}" in ${seen.get(k).f} and ${f}`);
+      seen.set(k, { f, v });
+    }
+  }
+  t.check(!twice.length, `translated twice, differently: ${twice.slice(0, 5).join('; ')}`);
+  // English name → the Japanese family or given name (either may be used)
+  const PEOPLE = {
+    Gojo: '五条|悟', Satoru: '五条|悟', Itadori: '虎杖|悠仁', Yuji: '虎杖|悠仁', Megumi: '伏黒|恵', Fushiguro: '伏黒|恵|甚爾', Toji: '伏黒|甚爾',
+    Kugisaki: '釘崎|野薔薇', Nobara: '釘崎|野薔薇', Sukuna: '宿儺', Okkotsu: '乙骨|憂太', Yuta: '乙骨|憂太', Maki: '真希|禪院', Mai: '真依|禪院',
+    Naoya: '直哉|禪院', Inumaki: '狗巻|棘', Toge: '狗巻|棘', Todo: '東堂|葵', Aoi: '東堂|葵', Hakari: '秤|金次', Kinji: '秤|金次', Nanami: '七海|建人',
+    Kento: '七海|建人', Geto: '夏油|傑', Suguru: '夏油|傑', Choso: '脹相', Panda: 'パンダ', Mahito: '真人', Kenjaku: '羂索', Uraume: '裏梅', Jogo: '漏瑚',
+    Hanami: '花御', Yaga: '夜蛾|学長', Ieiri: '家入|硝子', Shoko: '家入|硝子', Ijichi: '伊地知|潔高', Higuruma: '日車|寛見', Kashimo: '鹿紫雲',
+    Ishigori: '石流|龍', Yoshino: '吉野|順平', Junpei: '吉野|順平', Miwa: '三輪|霞', Kamo: '加茂|憲紀', Mahoraga: '魔虚羅', Dagon: '陀艮', Eso: '壊相', Kechizu: '血塗',
+  };
+  const wrongName = [];
+  let mentions = 0;
+  for (const [k, { v }] of seen) {
+    for (const [en, ja] of Object.entries(PEOPLE)) {
+      if (!new RegExp(`(?<![A-Za-z])${en}(?![A-Za-z])`).test(k)) continue;
+      mentions++;
+      if (!new RegExp(ja).test(v)) wrongName.push(`${en}: "${k.slice(0, 40)}" → "${v.slice(0, 30)}"`);
+    }
+  }
+  t.check(mentions > 300 && !wrongName.length, `${mentions} name mentions; not using the Japanese name: ${wrongName.slice(0, 5).join('; ')}`);
+  t.note(`${dictSize} strings, ${left.length} seen untranslated, ${mentions} name mentions consistent`);
 
   // back to English for the other suites
   await t.eval(() => {

@@ -2,6 +2,7 @@
 // conversations.
 import type { Game } from '../Game';
 import { confirmDialog } from './Confirm';
+import { errorCount } from '../core/ErrorLog';
 import { backupName, saveTextFile } from '../core/Platform';
 import { renderRecords, RecView } from './recordsTab';
 import { ACHIEVEMENTS, fmtTime, records, rushBoss, rushPool, startRush } from '../rpg/Records';
@@ -35,7 +36,7 @@ export function renderSystem(game: Game) {
   const q = (v: string, l: string) => `<button class="chip ${s.quality === v ? 'on' : ''}" data-act="quality" data-q="${v}">${l}</button>`;
   const z = (v: number, l: string) => `<button class="chip ${s.zoom === v ? 'on' : ''}" data-act="zoom" data-z="${v}">${l}</button>`;
   const sh = (v: number, l: string) => `<button class="chip ${s.shake === v ? 'on' : ''}" data-act="shake" data-v="${v}">${l}</button>`;
-  const ch = (key: 'voice' | 'textSpeed' | 'cutscenes' | 'hints' | 'barks' | 'sfxStyle' | 'difficulty' | 'vibration' | 'uiScale' | 'fxStyle' | 'calm' | 'textSize', v: string | number, l: string) => `<button class="chip ${(s as any)[key] === v ? 'on' : ''}" data-act="setchip" data-k="${key}" data-v="${v}">${l}</button>`;
+  const ch = (key: 'voice' | 'textSpeed' | 'cutscenes' | 'hints' | 'barks' | 'sfxStyle' | 'difficulty' | 'vibration' | 'uiScale' | 'fxStyle' | 'calm' | 'textSize' | 'hand' | 'warnings', v: string | number, l: string) => `<button class="chip ${(s as any)[key] === v ? 'on' : ''}" data-act="setchip" data-k="${key}" data-v="${v}">${l}</button>`;
   return `<div class="system">
     <div class="sys-col">
       <div class="panel-title">Game</div>
@@ -44,6 +45,9 @@ export function renderSystem(game: Game) {
       <button class="btn wide" data-act="exportsave">Copy Save Code</button><button class="btn wide" data-act="backupfile">Save backup file</button>
       <div class="help">The save code keeps your progress if you reinstall or change phones. Paste it under <b>Transfer Save</b> on the title screen.</div>
       <div class="help">Your own pictures, sounds and 3D models, and the update check, are in <b>Settings</b> on the title screen (<b>Save &amp; Return to Title</b>).</div>
+      <div class="panel-title">Error log</div>
+      <div class="help">${errorCount() ? `${errorCount()} errors recorded on this phone.` : 'No errors recorded.'} The log stays on this phone and is never sent anywhere. If something goes wrong, copy it or save it as a file and pass it on with your report.</div>
+      <div class="chips"><button class="chip" data-act="errlog" data-v="copy">Copy</button><button class="chip" data-act="errlog" data-v="save">Save as file</button><button class="chip" data-act="errlog" data-v="clear">Clear</button></div>
       <div class="panel-title">Language · 言語</div>
       <div class="chips" data-noi18n><button class="chip ${s.lang !== 'ja' ? 'on' : ''}" data-act="lang" data-v="en">English</button><button class="chip ${s.lang === 'ja' ? 'on' : ''}" data-act="lang" data-v="ja">日本語</button></div>
       <div class="panel-title">Difficulty</div>
@@ -58,6 +62,11 @@ export function renderSystem(game: Game) {
       <div class="chips">${ch('textSize', 1, 'Normal')}${ch('textSize', 1.15, 'Large')}${ch('textSize', 1.3, 'Larger')}</div>
       <div class="set-label">Reduce flashing</div>
       <div class="chips">${ch('calm', 'off', 'Off')}${ch('calm', 'on', 'On')}</div>
+      <div class="set-label">Hand</div>
+      <div class="chips">${ch('hand', 'right', 'Right-handed')}${ch('hand', 'left', 'Left-handed')}</div>
+      <div class="set-label">Attack warnings</div>
+      <div class="chips">${ch('warnings', 'normal', 'Normal')}${ch('warnings', 'bold', 'High contrast')}</div>
+      <div class="help">Left-handed puts the joystick on the right and the attack and skill buttons on the left. High contrast draws every warning on the ground in bright yellow with a dark outline, easier to see with colour blindness or on bright floors.</div>
       <div class="help">Auto makes the buttons larger on tablets. Vibration buzzes the phone (Android) and a controller's rumble.<br>Controller: left stick moves · A attack/talk · B dodge · X, Y, LB, RB, LT skills · RT ultimate · L3/R3 potions · Start menu · Select map. In conversations A advances and B skips back.</div>
       <div class="help">Touch: drag the left half of the screen to move. Tap or hold <b>攻</b> to attack (it becomes <b>話</b> to talk). Skills sit around it, <b>回避</b> dodges, the gold-rimmed button is your Ultimate.<br>Keyboard: WASD move · J/Space attack · 1–5 skills · R ultimate · Shift dodge · Q/E potions · F talk · I/K/L/M menus · Esc close.</div>
     </div>

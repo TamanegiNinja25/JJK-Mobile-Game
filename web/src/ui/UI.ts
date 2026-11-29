@@ -370,7 +370,7 @@ export class UI {
     const q = (v: string, l: string) => `<button class="chip ${s.quality === v ? 'on' : ''}" data-q="${v}">${l}</button>`;
     const sx = (v: 'recorded' | 'synth', l: string) => `<button class="chip ${(s.sfxStyle ?? 'recorded') === v ? 'on' : ''}" data-sx="${v}">${l}</button>`;
     // generic chips for the newer settings: data-k is the setting, data-v its value
-    const gc = (k: 'difficulty' | 'vibration' | 'uiScale' | 'calm' | 'textSize', v: string | number, l: string) => `<button class="chip ${(s as any)[k] === v ? 'on' : ''}" data-k="${k}" data-v="${v}">${l}</button>`;
+    const gc = (k: 'difficulty' | 'vibration' | 'uiScale' | 'calm' | 'textSize' | 'hand' | 'warnings', v: string | number, l: string) => `<button class="chip ${(s as any)[k] === v ? 'on' : ''}" data-k="${k}" data-v="${v}">${l}</button>`;
     const u = updates.latest;
     const status = escapeHtml(updateStatus());
     const keep = (t.querySelector('.slots-panel.settings') as HTMLElement | null)?.scrollTop ?? 0;
@@ -388,6 +388,8 @@ export class UI {
       <div class="set-label">Vibration</div><div class="chips">${gc('vibration', 'on', 'On')}${gc('vibration', 'off', 'Off')}</div>
       <div class="set-label">Text size</div><div class="chips">${gc('textSize', 1, 'Normal')}${gc('textSize', 1.15, 'Large')}${gc('textSize', 1.3, 'Larger')}</div>
       <div class="set-label">Reduce flashing</div><div class="chips">${gc('calm', 'off', 'Off')}${gc('calm', 'on', 'On')}</div>
+      <div class="set-label">Hand</div><div class="chips">${gc('hand', 'right', 'Right-handed')}${gc('hand', 'left', 'Left-handed')}</div>
+      <div class="set-label">Attack warnings</div><div class="chips">${gc('warnings', 'normal', 'Normal')}${gc('warnings', 'bold', 'High contrast')}</div>
       <div class="help">Game controllers work too: left stick moves, A attacks and talks, B dodges, X/Y/LB/RB/LT are skills, RT the ultimate, Start the menu.</div>
       <div class="panel-title">Your own files</div>
       <button class="btn wide" data-a="media">Your Pictures, Sounds &amp; Models</button>

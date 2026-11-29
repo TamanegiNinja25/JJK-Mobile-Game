@@ -693,6 +693,8 @@ export class Effects implements FxAPI {
 
   /** reduce flashing (a setting): screen flashes become faint and slow, dynamic lights dimmer */
   calm = false;
+  /** high-contrast attack warnings (see telegraph) */
+  boldWarnings = false;
 
   flash(color: string, alpha: number, dur = 0.2) {
     const el = this.flashEl;
@@ -718,15 +720,24 @@ export class Effects implements FxAPI {
 
   /** Ground warning: a ring/strip that fills up until the attack lands. */
   telegraph(shape: 'circle' | 'line', x: number, z: number, size: number, dur: number, color: number, dir = 0, width = 1) {
+    // high contrast: one bright yellow for every attack, a wider rim and a dark outline that reads on any floor
+    const bold = this.boldWarnings;
+    if (bold) color = 0xffe11a;
     const group = new THREE.Group();
     const edgeM = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.85, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
     const fillM = new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.3, depthWrite: false, side: THREE.DoubleSide });
     let fill: THREE.Mesh;
     const geos: THREE.BufferGeometry[] = [];
     if (shape === 'circle') {
-      const rg = new THREE.RingGeometry(0.93, 1, 48); geos.push(rg);
+      const rg = new THREE.RingGeometry(bold ? 0.86 : 0.93, 1, 48); geos.push(rg);
       const edge = new THREE.Mesh(rg, edgeM);
       edge.scale.setScalar(size);
+      if (bold) {
+        const og = new THREE.RingGeometry(1, 1.07, 48); geos.push(og);
+        const outline = new THREE.Mesh(og, new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.7, depthWrite: false, side: THREE.DoubleSide }));
+        outline.scale.setScalar(size);
+        group.add(outline);
+      }
       const cg = new THREE.CircleGeometry(1, 40); geos.push(cg);
       fill = new THREE.Mesh(cg, fillM);
       group.add(edge, fill);
@@ -734,7 +745,7 @@ export class Effects implements FxAPI {
       group.position.set(x, 0.05, z);
     } else {
       const pg = new THREE.PlaneGeometry(width, size); pg.translate(0, size / 2, 0); geos.push(pg);
-      const edge = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide }));
+      const edge = new THREE.Mesh(pg, new THREE.MeshBasicMaterial({ color: bold ? 0x000000 : color, transparent: true, opacity: bold ? 0.45 : 0.18, depthWrite: false, side: THREE.DoubleSide }));
       const fg = new THREE.PlaneGeometry(width, 1); fg.translate(0, 0.5, 0); geos.push(fg);
       fill = new THREE.Mesh(fg, fillM);
       group.add(edge, fill);

@@ -35,7 +35,8 @@ export function helpers(page, url, ctx) {
     async newGame(cls = 'yuji', slot = 2) {
       // an empty slot, so no overwrite prompt
       await page.evaluate((k) => { localStorage.removeItem(k); localStorage.removeItem(k + '.bak'); }, 'cursedChronicles.save.' + slot);
-      await page.mouse.click(640, 360);
+      const vp = page.viewportSize() ?? { width: 1280, height: 720 };
+      await page.mouse.click(vp.width / 2, vp.height / 2);
       await page.waitForSelector('[data-a="new"]');
       await page.click('[data-a="new"]');
       await page.click(`[data-s="${slot}"]`);

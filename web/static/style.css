@@ -90,6 +90,7 @@ button { font-family: inherit; color: inherit; }
 .hud-btn:active { background: var(--cursed); }
 .minimap { width: 112px; height: 112px; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 2px #0009, 0 0 18px #0008; }
 .minimap canvas { width: 100%; height: 100%; display: block; }
+.mm-row { display: flex; flex-direction: column-reverse; align-items: flex-end; gap: 5px; }
 .gold { font-weight: 800; color: var(--gold); text-shadow: 0 1px 2px #000; font-size: 13px; }
 .tracker { max-width: 250px; background: linear-gradient(90deg, rgba(10, 8, 20, .85), rgba(10, 8, 20, .55) 70%, rgba(10, 8, 20, 0)); padding: 5px 14px 6px 9px; border-left: 3px solid var(--gold); border-radius: 0 6px 6px 0; text-align: left; cursor: pointer; }
 .tracker.ready { border-color: var(--ok); }
@@ -577,6 +578,20 @@ button { font-family: inherit; color: inherit; }
 .death-s, .death-p { color: var(--dim); font-size: 13px; }
 .death-btns { display: flex; gap: 10px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
 
+/* ------------------------------------------------------------ left-handed controls (Settings › Hand) */
+html.lefty .joy-zone { left: auto; right: 0; }
+html.lefty .actions { right: auto; left: calc(6px + var(--sl)); }
+html.lefty .act.attack { right: auto; left: 18px; }
+html.lefty .act.s1 { right: auto; left: 132px; }
+html.lefty .act.s2 { right: auto; left: 128px; }
+html.lefty .act.s3 { right: auto; left: 82px; }
+html.lefty .act.s4 { right: auto; left: 12px; }
+html.lefty .act.s5 { right: auto; left: 202px; }
+html.lefty .act.ult { right: auto; left: 200px; }
+html.lefty .act.dodge { right: auto; left: 214px; }
+html.lefty .act.potion.p1 { right: auto; left: 272px; }
+html.lefty .act.potion.p2 { right: auto; left: 268px; }
+
 /* ------------------------------------------------------------ small screens */
 @media (max-height: 460px) {
   .hud-portrait { width: 52px; height: 52px; }
@@ -589,6 +604,11 @@ button { font-family: inherit; color: inherit; }
   .boss-bar { left: calc(250px + var(--sl)); right: calc(250px + var(--sr)); }
   .toasts { left: calc(250px + var(--sl)); right: calc(115px + var(--sr)); }
   .actions { transform: scale(.86); transform-origin: right bottom; }
+  /* left-handed: a little smaller, so the top skills stay clear of the quest tracker */
+  html.lefty .actions { transform: scale(.78); transform-origin: left bottom; }
+  .mm-row { flex-direction: row; align-items: center; gap: 6px; }
+  html.lefty .act.s4 { left: 22px; bottom: 124px; }
+  html.lefty .act.potion.p2 { left: 300px; bottom: 62px; }
   .status, .bag, .skills, .quests { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
   .status-left .big-portrait { width: 110px; height: 110px; }
   .mapview { grid-template-columns: 1fr 240px; }

@@ -3,6 +3,7 @@
 import { confirmDialog } from './Confirm';
 import { renderSystem } from './systemTab';
 import { backupName, saveTextFile } from '../core/Platform';
+import { clearErrors, errorReport } from '../core/ErrorLog';
 import { renderRecords, RecView } from './recordsTab';
 import { ACHIEVEMENTS, fmtTime, records, rushBoss, rushPool, startRush } from '../rpg/Records';
 import { DIFFICULTY } from '../core/Difficulty';
@@ -1010,12 +1011,19 @@ export class Menus {
         void saveTextFile(backupName(), PlayerState.exportAll(this.game.settings)).then(w => this.game.toast(w === 'downloads' ? 'Backup saved in Downloads.' : w === 'shared' ? 'Backup ready: choose where to keep it.' : w === 'downloaded' ? 'Backup file downloaded.' : 'The backup file could not be saved.', w ? 'good' : 'warn', 2.4));
         break;
       }
+      case 'errlog': {
+        const v = t.dataset.v;
+        if (v === 'copy') void copyText(errorReport()).then(ok => this.game.toast(ok ? 'Error log copied to the clipboard.' : 'Could not reach the clipboard.', ok ? 'good' : 'warn', 2.2));
+        else if (v === 'save') void saveTextFile(`cursed-chronicles-errors-${backupName().slice(25, 35)}.txt`, errorReport()).then(w => this.game.toast(w === 'downloads' ? 'Error log saved in Downloads.' : w === 'shared' ? 'Error log ready: choose where to send it.' : w === 'downloaded' ? 'Error log downloaded.' : 'The error log could not be saved.', w ? 'good' : 'warn', 2.4));
+        else if (v === 'clear') { clearErrors(); this.game.toast('Error log cleared.', 'good', 1.6); }
+        break;
+      }
       case 'title': this.game.save(false); this.close(); this.game.toTitle(); return;
       case 'quality': this.game.settings.quality = t.dataset.q as any; this.game.settings.autoQ = false; this.game.applySettings(); break;
       case 'zoom': this.game.settings.zoom = +t.dataset.z!; this.game.applySettings(); break;
       case 'shake': this.game.settings.shake = +t.dataset.v!; this.game.applySettings(); break;
       case 'setchip': {
-        const k = t.dataset.k as 'voice' | 'textSpeed' | 'cutscenes' | 'hints' | 'barks' | 'sfxStyle' | 'difficulty' | 'vibration' | 'uiScale' | 'fxStyle' | 'calm' | 'textSize';
+        const k = t.dataset.k as 'voice' | 'textSpeed' | 'cutscenes' | 'hints' | 'barks' | 'sfxStyle' | 'difficulty' | 'vibration' | 'uiScale' | 'fxStyle' | 'calm' | 'textSize' | 'hand' | 'warnings';
         const raw = t.dataset.v!;
         (this.game.settings as any)[k] = k === 'textSpeed' || k === 'textSize' || (k === 'uiScale' && raw !== 'auto') ? +raw : raw;
         this.game.applySettings();

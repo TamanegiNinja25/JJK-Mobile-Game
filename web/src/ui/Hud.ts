@@ -208,7 +208,10 @@ export class Hud {
     mmWrap.appendChild(this.mm);
     mmWrap.addEventListener('click', () => this.game.ui.openMenu('map'));
     this.gold = el('div', 'gold', '¥0');
-    tr.append(row, mmWrap, this.gold);
+    // the gold sits under the minimap, or beside it on short screens where the skill buttons reach up that far
+    const mmRow = el('div', 'mm-row');
+    mmRow.append(this.gold, mmWrap);
+    tr.append(row, mmRow);
     this.root.appendChild(tr);
   }
 

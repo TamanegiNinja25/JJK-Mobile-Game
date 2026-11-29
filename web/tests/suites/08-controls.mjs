@@ -79,5 +79,55 @@ export async function run(t) {
   });
   t.check(a11y.calmed && a11y.calmOp <= 0.2, `reduce flashing: ${JSON.stringify(a11y)}`);
   t.check(a11y.big === '1.3' && !a11y.after, `text size: ${JSON.stringify(a11y)}`);
+
+  // left-handed controls: the joystick area moves right, the attack and skill buttons left, and no button lands
+  // on the portrait, bars or quest tracker in the top-left corner
+  const hand = await t.eval(() => {
+    const g = window.game, W = innerWidth;
+    const mid = (sel) => { const r = document.querySelector(sel).getBoundingClientRect(); return (r.left + r.right) / 2; };
+    const before = { atk: mid('.act.attack'), joy: mid('.joy-zone') };
+    g.settings.hand = 'left'; g.applySettings();
+    const after = { atk: mid('.act.attack'), joy: mid('.joy-zone') };
+    const tl = [...document.querySelectorAll('.top-left > *')].filter(e => e.offsetParent !== null).map(e => e.getBoundingClientRect());
+    const acts = [...document.querySelectorAll('.act')].filter(e => e.offsetParent !== null).map(e => ({ c: e.className, r: e.getBoundingClientRect() }));
+    const clash = acts.filter(a => tl.some(b => Math.min(a.r.right, b.right) - Math.max(a.r.left, b.left) > 4 && Math.min(a.r.bottom, b.bottom) - Math.max(a.r.top, b.top) > 4)).map(a => a.c);
+    const off = acts.filter(a => a.r.left < -1 || a.r.right > W + 1).map(a => a.c);
+    g.settings.hand = 'right'; g.applySettings();
+    return { W, before, after, clash, off };
+  });
+  t.check(hand.before.atk > hand.W / 2 && hand.after.atk < hand.W / 2, `left-handed: attack button ${JSON.stringify(hand)}`);
+  t.check(hand.before.joy < hand.W / 2 && hand.after.joy > hand.W / 2, `left-handed: joystick area ${JSON.stringify(hand)}`);
+  t.check(!hand.clash.length && !hand.off.length, `left-handed: buttons over the top-left HUD or off screen: ${hand.clash.join(', ')} ${hand.off.join(', ')}`);
+
+  // high-contrast attack warnings: one bright yellow with a dark outline, whatever the attack's own colour
+  const warn = await t.eval(() => {
+    const g = window.game, fx = g.world.fx, p = g.world.player;
+    const look = () => {
+      const n0 = fx.root.children.length;
+      g.world.telegraph('circle', p.x + 2, p.z, 2, 0.5, 0x8a8a8e);
+      const grp = fx.root.children[fx.root.children.length - 1];
+      const cols = []; grp?.traverse(o => { if (o.isMesh) cols.push(o.material.color.getHex()); });
+      return { added: fx.root.children.length - n0, cols };
+    };
+    const normal = look();
+    g.settings.warnings = 'bold'; g.applySettings();
+    const bold = look();
+    g.settings.warnings = 'normal'; g.applySettings();
+    return { normal, bold, flag: fx.boldWarnings };
+  });
+  t.check(warn.bold.cols.includes(0xffe11a) && warn.bold.cols.includes(0x000000) && !warn.normal.cols.includes(0xffe11a), `high-contrast warnings: ${JSON.stringify(warn)}`);
+
+  // the error log: an uncaught error is kept on the device with the version, and can be cleared
+  const log = await t.eval(async () => {
+    const L = window.__dbg.errlog; L.clearErrors();
+    // (the same event an uncaught error raises; a real throw would fail the run as a page error)
+    window.dispatchEvent(new ErrorEvent('error', { error: new Error('controls-suite test error'), message: 'controls-suite test error' }));
+    await new Promise(r => setTimeout(r, 100));
+    const rep = L.errorReport(), n = L.errorCount();
+    const stored = (localStorage.getItem('cursedChronicles.errors') ?? '').includes('controls-suite test error');
+    L.clearErrors();
+    return { n, stored, hasMsg: rep.includes('controls-suite test error'), hasVer: /Cursed Chronicles \d+\.\d+\.\d+ error log/.test(rep), after: L.errorCount() };
+  });
+  t.check(log.n === 1 && log.stored && log.hasMsg && log.hasVer && log.after === 0, `error log: ${JSON.stringify(log)}`);
   t.note(`zoom ${zoom}, hp ${r.easy.hp}/${r.normal.hp}/${r.hard.hp}`);
 }

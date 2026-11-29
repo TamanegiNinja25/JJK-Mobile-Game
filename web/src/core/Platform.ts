@@ -59,13 +59,14 @@ export async function saveTextFile(name: string, text: string): Promise<'downloa
   if (bridge?.saveText) {
     try { return (bridge.saveText(name, text) as 'downloads' | 'shared' | '') ?? ''; } catch { return ''; }
   }
-  const file = typeof File !== 'undefined' ? new File([text], name, { type: 'application/json' }) : null;
+  const type = name.endsWith('.txt') ? 'text/plain' : 'application/json';
+  const file = typeof File !== 'undefined' ? new File([text], name, { type }) : null;
   const n = navigator as Navigator & { canShare?: (d: unknown) => boolean };
   if (file && isIOS && n.canShare?.({ files: [file] })) {
     try { await navigator.share({ files: [file], title: name }); return 'shared'; } catch { /* cancelled: fall back to a download */ }
   }
   try {
-    const url = URL.createObjectURL(new Blob([text], { type: 'application/json' }));
+    const url = URL.createObjectURL(new Blob([text], { type }));
     const a = document.createElement('a');
     a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
