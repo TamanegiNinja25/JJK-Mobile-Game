@@ -521,6 +521,12 @@ The **Records** tab (録) keeps what belongs to the phone rather than to one sav
   Normal, Large and Huge are there too.
 - **Text size** (Normal, Large, Larger) for dialogue, menus, the tracker and messages, and
   **Reduce flashing**, which softens screen flashes and the light from effects.
+- **Hand:** Left-handed puts the joystick on the right and the attack and skill buttons on
+  the left.
+- **Attack warnings:** High contrast draws every warning on the ground in bright yellow with a
+  dark outline, easier to see with colour blindness or on bright floors.
+- **Error log** (System tab): if something goes wrong, the game keeps the error on the phone.
+  It is never sent anywhere; **Copy** or **Save as file** passes it on with a bug report.
 
 ### Moving to a new phone
 
@@ -644,14 +650,20 @@ service worker.
 `playwright` dev dependency; run `npx playwright install chromium` once): start-up, saves
 and their backups, every sorcerer's techniques, boss fights and stages, all 24 maps,
 sounds, the web app offline, controllers, difficulty, tablet sizing, text size and reduced
-flashing, Boss Rush, the Japanese text, FBX and GLB models, and real phone and tablet screens
-with touch (layout, joystick, buttons, vibration, Back, a slowed CPU). `node tests/run.mjs smoke bosses` runs only those suites, `--list` names
-them, and `CLASSES=yuji,gojo` limits the sorcerers. A failing suite saves a screenshot in
-`web/tests/`.
+flashing, left-handed controls, high-contrast warnings, the error log, Boss Rush, the Japanese
+text (and that every character is named the same way throughout), FBX and GLB models, real
+phone and tablet screens with touch (layout with either hand, joystick, buttons, vibration,
+Back, a slowed CPU), and screenshot comparisons: 31 pictures of sorcerers and curses checked
+against the reference pictures in `web/tests/baselines/visual/`. After a deliberate change to
+how models look, `UPDATE_BASELINES=1 node tests/run.mjs visual` redraws them.
+`node tests/run.mjs smoke bosses` runs only those suites, `--list` names them,
+`CLASSES=yuji,gojo` limits the sorcerers and `DEVICES="Pixel 7 landscape"` the phones. A
+failing suite saves a screenshot in `web/tests/`. What only a real phone can show is listed in
+[docs/DEVICE-CHECKLIST.md](docs/DEVICE-CHECKLIST.md).
 
 **CI:** [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml)
 type-checks, bundles and builds debug and release APKs on every push and pull request,
-and runs the tests in four parallel jobs that cover all 16 sorcerers; a release is only
+and runs the tests in five parallel jobs that cover all 16 sorcerers and five phones and tablets; a release is only
 published if they pass.
 To ship a version, publish a release on GitHub (or run **Build APK** by hand from the
 Actions tab with a tag such as `v1.3.0`); the workflow builds the APK and attaches it

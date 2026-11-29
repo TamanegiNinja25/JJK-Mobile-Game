@@ -3,6 +3,46 @@
 All notable changes to Cursed Chronicles. Every release since 1.2.0 installs over the
 previous one and keeps your saves.
 
+## 3.2.0 — Left-handed controls, clearer warnings, an error log and steadier touch
+
+### Controls
+- **The joystick keeps your finger through scenes and map changes.** If a scene started, a door
+  was used or a menu opened while a finger was on the joystick, the joystick forgot it: once
+  play came back the player stood still until the finger was lifted and put down again. The
+  finger now stays tracked, and the player walks on.
+- **Hand:** Left-handed puts the joystick on the right and the attack and skill buttons on the
+  left (System tab, or Settings on the title screen).
+
+### Accessibility
+- **Attack warnings:** High contrast draws every warning on the ground in bright yellow with a
+  dark outline, whatever the attack's own colour. Easier to see with colour blindness, and on
+  bright floors where pale warnings faded.
+
+### Phones
+- On short phone screens a skill button covered the gold counter. The gold now sits beside the
+  minimap there.
+
+### If something goes wrong
+- **Error log** (System tab): errors are kept on the phone, together with the game version and
+  the phone's screen and browser. Nothing is sent anywhere. **Copy** or **Save as file** passes
+  them on with a bug report, and **Clear** empties the log.
+
+### Japanese
+- Every string is translated one way only (seven strings had two translations, and whichever
+  file loaded last won). Hollow Purple is 虚式「茈」 everywhere, and the chapter "The Executioner"
+  is always 死刑執行人.
+
+### Under the hood
+- Screenshot tests compare 31 pictures of sorcerers and curses with reference pictures, so a
+  change to how a model looks can't slip through unnoticed.
+- The phone and tablet tests check layout with either hand, check that no button covers the
+  top corners, and run as two CI jobs. The Japanese tests check that every character is named
+  the same way throughout.
+- The humanoid model builder is split into four smaller files. All 52 characters build
+  exactly as before.
+- [docs/DEVICE-CHECKLIST.md](docs/DEVICE-CHECKLIST.md) lists what to try on a real phone
+  before a release.
+
 ## 3.1.0 — Backups that carry everything, phone fixes, accessibility and a lighter download
 
 ### Moving to a new phone
