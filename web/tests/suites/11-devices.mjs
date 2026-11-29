@@ -66,9 +66,10 @@ export async function run(t) {
           await page.waitForTimeout(150);
         }
       };
+      const under = (x, y) => page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y); if (!e) return 'nothing'; const path = []; for (let n = e; n && n !== document.body && path.length < 4; n = n.parentElement) path.push(n.tagName.toLowerCase() + (n.className && typeof n.className === 'string' ? '.' + n.className.trim().split(/\s+/).join('.') : '')); return path.join(' < '); }, [x, y]);
       const where = () => page.evaluate(() => { const g = window.game, vis = (s) => !!document.querySelector(s) && !document.querySelector(s).classList.contains('hidden') && document.querySelector(s).offsetParent !== null; return `state ${g.state}, cutscene ${g.director?.busy}, dialogue ${g.dialogue?.active}, choices ${document.querySelectorAll('.vn-choice').length}, fade ${vis('.fade')}`; });
       await settle();
-      t.check(await page.evaluate(() => window.game.state) === 'play', `${tag}: taps did not get through the opening (${await where()})`);
+      t.check(await page.evaluate(() => window.game.state) === 'play', `${tag}: taps did not get through the opening (${await where()}; under the tap: ${await under(W / 2, H * 0.4)})`);
       await page.evaluate(() => window.game.cheatToggle('god'));
 
       // the HUD fits the screen and no two buttons overlap
@@ -118,6 +119,7 @@ export async function run(t) {
       const walk = async (fx, fy, label) => {
         await settle();
         const p0 = await pos();
+        const below = await under(fx, fy);
         await touch('touchStart', [{ x: fx, y: fy, id: 1 }]);
         let fp = { x: fx, y: fy, id: 1 };
         for (let i = 1; i <= 6; i++) { fp = { x: fx + i * 12, y: fy, id: 1 }; await touch('touchMove', [fp]); await page.waitForTimeout(40); }
@@ -131,7 +133,7 @@ export async function run(t) {
           const p = await pos();
           moved = Math.hypot(p[0] - p0[0], p[1] - p0[1]);
         }
-        const why = await page.evaluate(() => { const g = window.game, i = g.input; return `state ${g.state}, finger ${i.joyId}, stick ${i.joyActive}, input ${i.enabled}`; });
+        const why = await page.evaluate(() => { const g = window.game, i = g.input; return `state ${g.state}, finger ${i.joyId}, stick ${i.joyActive}, input ${i.enabled}`; }) + `, under the finger: ${below}`;
         await touch('touchEnd', []);
         const p1 = await pos();
         t.check(moved > 0.6 && p1[0] > p0[0], `${tag}: ${label} moved the player ${moved.toFixed(2)} m (${why})`);
