@@ -162,6 +162,16 @@ export async function run(t) {
           await settle();
           const p0 = await pos();
           const below = await under(fx, fy);
+          // a log of the touch events the page gets during the drag, and of the joystick's finger
+          await page.evaluate(() => {
+            window.__tlog = [];
+            if (!window.__tlogOn) {
+              window.__tlogOn = true;
+              for (const ty of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) window.addEventListener(ty, (e) => { if (window.__tlog && window.__tlog.length < 40) { const t = e.changedTouches[0]; window.__tlog.push(`${ty.slice(5)} id${t?.identifier} @${Math.round(t?.clientX)},${Math.round(t?.clientY)} on ${e.target?.className || e.target?.tagName} finger ${window.game.input.joyId}`); } }, true);
+            }
+            const z = document.querySelector('.joy-zone').getBoundingClientRect(), h = getComputedStyle(document.querySelector('.hud'));
+            window.__tlog.push(`zone ${Math.round(z.left)},${Math.round(z.top)} ${Math.round(z.width)}x${Math.round(z.height)}, hud display ${h.display} zoom ${h.zoom}`);
+          });
           await touch('touchStart', [{ x: fx, y: fy, id: 1 }]);
           let fp = { x: fx, y: fy, id: 1 };
           for (let i = 1; i <= 6; i++) { fp = { x: fx + i * 12, y: fy, id: 1 }; await touch('touchMove', [fp]); await page.waitForTimeout(40); }
@@ -175,7 +185,7 @@ export async function run(t) {
             const p = await pos();
             moved = Math.hypot(p[0] - p0[0], p[1] - p0[1]);
           }
-          const why = await page.evaluate(() => { const g = window.game, i = g.input; return `state ${g.state}, finger ${i.joyId}, stick ${i.joyActive}, input ${i.enabled}, page classes "${document.body.className}", scene ${g.director?.inScene}, cutscene ${g.director?.busy}, joystick area ${getComputedStyle(document.querySelector('.joy-zone')).pointerEvents}`; }) + `, under the finger: ${below}`;
+          const why = await page.evaluate(() => { const g = window.game, i = g.input; return `state ${g.state}, finger ${i.joyId}, stick ${i.joyActive}, input ${i.enabled}, page classes "${document.body.className}", scene ${g.director?.inScene}, cutscene ${g.director?.busy}, joystick area ${getComputedStyle(document.querySelector('.joy-zone')).pointerEvents}`; }) + `, under the finger: ${below}; events: ${await page.evaluate(() => (window.__tlog ?? []).join(' | '))}`;
           await touch('touchEnd', []);
           const p1 = await pos();
           T.check(moved > 0.6 && p1[0] > p0[0], `${tag}: ${label} moved the player ${moved.toFixed(2)} m (${why})`);
