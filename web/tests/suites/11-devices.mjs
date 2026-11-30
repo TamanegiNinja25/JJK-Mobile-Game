@@ -175,7 +175,7 @@ export async function run(t) {
             const p = await pos();
             moved = Math.hypot(p[0] - p0[0], p[1] - p0[1]);
           }
-          const why = await page.evaluate(() => { const g = window.game, i = g.input; return `state ${g.state}, finger ${i.joyId}, stick ${i.joyActive}, input ${i.enabled}`; }) + `, under the finger: ${below}`;
+          const why = await page.evaluate(() => { const g = window.game, i = g.input; return `state ${g.state}, finger ${i.joyId}, stick ${i.joyActive}, input ${i.enabled}, page classes "${document.body.className}", scene ${g.director?.inScene}, cutscene ${g.director?.busy}, joystick area ${getComputedStyle(document.querySelector('.joy-zone')).pointerEvents}`; }) + `, under the finger: ${below}`;
           await touch('touchEnd', []);
           const p1 = await pos();
           T.check(moved > 0.6 && p1[0] > p0[0], `${tag}: ${label} moved the player ${moved.toFixed(2)} m (${why})`);
