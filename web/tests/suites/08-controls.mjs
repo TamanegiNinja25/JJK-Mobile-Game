@@ -38,13 +38,14 @@ export async function run(t) {
   const atk1 = await t.eval(() => window.game.world.player.attackT);
   const combo = await t.eval(() => window.game.world.player.comboIdx);
   t.check(atk1 !== atk0 || combo > 0, `A did not attack (${atk0} -> ${atk1}, combo ${combo})`);
+  // buttons are held until the game has seen them: a slow runner may draw no frame within a fixed 200 ms
   await t.eval(() => { window.__pad.buttons[9] = { pressed: true, value: 1 }; });
-  await t.wait(200);
+  await t.page.waitForFunction(() => window.game.state === 'menu', null, { timeout: 10000 }).catch(() => {});
   await t.eval(() => { window.__pad.buttons[9] = { pressed: false, value: 0 }; });
   await t.wait(300);
   t.check(await t.eval(() => window.game.state) === 'menu', 'Start did not open the menu');
   await t.eval(() => { window.__pad.buttons[1] = { pressed: true, value: 1 }; });
-  await t.wait(200);
+  await t.page.waitForFunction(() => window.game.state === 'play', null, { timeout: 10000 }).catch(() => {});
   await t.eval(() => { window.__pad.buttons[1] = { pressed: false, value: 0 }; });
   await t.wait(400);
   t.check(await t.eval(() => window.game.state) === 'play', `B did not close the menu (${await t.eval(() => window.game.state)})`);

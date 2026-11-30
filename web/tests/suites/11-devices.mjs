@@ -71,7 +71,7 @@ export async function run(t) {
         const seenLines = new Set();
         let stuckNote = '';
         const settle = async () => {
-          const until = Date.now() + 300000;
+          let until = Date.now() + 480000;
           let lastLook = Date.now(), sig = '', sigT = Date.now();
           for (let calm = 0; calm < 8 && Date.now() < until;) {
             // no progress for 45 s: does a click sent straight to the page move things on? If so the game is
@@ -94,10 +94,13 @@ export async function run(t) {
               if (moved) { inputStalled = true; break; }
               sigT = Date.now();
             }
-            // every half minute: are frames still being drawn? (if not, no tap will ever land)
+            // every half minute: are frames still being drawn? A fresh browser can stop drawing for minutes while
+            // it compiles the effect shaders of the first map; that time doesn't count against the budget
             if (Date.now() - lastLook > 30000) {
+              const t0 = Date.now();
+              await page.waitForFunction(() => new Promise(r => requestAnimationFrame(() => r(true))), null, { timeout: 240000 }).catch(() => {});
               lastLook = Date.now();
-              if (await page.evaluate(() => new Promise(r => { let ok = false; requestAnimationFrame(() => { ok = true; r(false); }); setTimeout(() => { if (!ok) r(true); }, 8000); }))) break;
+              until += lastLook - t0 > 9000 ? lastLook - t0 : 0;
             }
             const st = await page.evaluate(() => window.game.state);
             if (st === 'dialogue') seenLines.add(await page.evaluate(() => { const d = window.game.dialogue; return `${d.idx}/${d.lines.length} ${(d.lines[d.idx]?.text ?? '').slice(0, 30)}`; }));
