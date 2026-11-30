@@ -44,7 +44,9 @@ const pick = args.filter(a => !a.startsWith('-'));
 const todo = pick.length ? suites.filter(s => pick.includes(s.name)) : suites;
 if (pick.length && todo.length !== pick.length) { console.error('Unknown suite in: ' + pick.join(' ')); process.exit(2); }
 
-const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
+// the full Chromium in its new headless mode (PW_CHANNEL=chromium-headless-shell picks the older, separate headless
+// build): it draws and delivers touch input like the real browser, and on CI's software GPU it is about twice as fast
+const browser = await chromium.launch({ channel: process.env.PW_CHANNEL || 'chromium', args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required'] });
 const servers = {};
 let failed = 0;
 const t0 = Date.now();
