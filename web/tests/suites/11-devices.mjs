@@ -155,39 +155,42 @@ export async function run(t) {
         await page.evaluate(() => { const g = window.game; g.settings.hand = 'right'; g.applySettings(); });
 
         // the touch joystick walks the player (a finger dragged on the left half). If a scene starts during the
-        // drag, it is tapped through with a second finger while the first stays down, as a player would.
+        // drag, see walk below.
         const pos = () => page.evaluate(() => [window.game.world.player.x, window.game.world.player.z]);
         const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+        // A conversation or scene can begin at the moment the finger lands (the HUD stops taking touches then, so the
+        // joystick never gets that finger): the drag is lifted, the interruption tapped through, and the drag made
+        // again, as a player would. Up to three tries.
         const walk = async (fx, fy, label) => {
-          await settle();
-          const p0 = await pos();
-          const below = await under(fx, fy);
-          // a log of the touch events the page gets during the drag, and of the joystick's finger
-          await page.evaluate(() => {
-            window.__tlog = [];
-            if (!window.__tlogOn) {
-              window.__tlogOn = true;
-              for (const ty of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) window.addEventListener(ty, (e) => { if (window.__tlog && window.__tlog.length < 40) { const t = e.changedTouches[0]; window.__tlog.push(`${ty.slice(5)} id${t?.identifier} @${Math.round(t?.clientX)},${Math.round(t?.clientY)} on ${e.target?.className || e.target?.tagName} finger ${window.game.input.joyId}`); } }, true);
+          let moved = 0, why = '', p0 = [0, 0], p1 = [0, 0];
+          for (let attempt = 0; attempt < 3 && moved <= 0.6; attempt++) {
+            await settle();
+            p0 = await pos();
+            const below = await under(fx, fy);
+            // a log of the touch events the page gets during the drag, and of the joystick's finger
+            await page.evaluate(() => {
+              window.__tlog = [];
+              if (!window.__tlogOn) {
+                window.__tlogOn = true;
+                for (const ty of ['touchstart', 'touchmove', 'touchend', 'touchcancel']) window.addEventListener(ty, (e) => { if (window.__tlog && window.__tlog.length < 40) { const t = e.changedTouches[0]; window.__tlog.push(`${ty.slice(5)} id${t?.identifier} @${Math.round(t?.clientX)},${Math.round(t?.clientY)} on ${e.target?.className || e.target?.tagName} finger ${window.game.input.joyId}`); } }, true);
+              }
+              const z = document.querySelector('.joy-zone').getBoundingClientRect(), h = getComputedStyle(document.querySelector('.hud'));
+              window.__tlog.push(`zone ${Math.round(z.left)},${Math.round(z.top)} ${Math.round(z.width)}x${Math.round(z.height)}, hud display ${h.display} zoom ${h.zoom}`);
+            });
+            await touch('touchStart', [{ x: fx, y: fy, id: 1 }]);
+            for (let i = 1; i <= 6; i++) { await touch('touchMove', [{ x: fx + i * 12, y: fy, id: 1 }]); await page.waitForTimeout(40); }
+            let interrupted = false;
+            for (let i = 0; i < 100 && moved <= 0.6; i++) {
+              if (await page.evaluate(() => window.game.state) !== 'play') { interrupted = true; break; }
+              await page.waitForTimeout(250);
+              const p = await pos();
+              moved = Math.hypot(p[0] - p0[0], p[1] - p0[1]);
             }
-            const z = document.querySelector('.joy-zone').getBoundingClientRect(), h = getComputedStyle(document.querySelector('.hud'));
-            window.__tlog.push(`zone ${Math.round(z.left)},${Math.round(z.top)} ${Math.round(z.width)}x${Math.round(z.height)}, hud display ${h.display} zoom ${h.zoom}`);
-          });
-          await touch('touchStart', [{ x: fx, y: fy, id: 1 }]);
-          let fp = { x: fx, y: fy, id: 1 };
-          for (let i = 1; i <= 6; i++) { fp = { x: fx + i * 12, y: fy, id: 1 }; await touch('touchMove', [fp]); await page.waitForTimeout(40); }
-          let moved = 0;
-          for (let i = 0; i < 100 && moved <= 0.6; i++) {
-            if (await page.evaluate(() => window.game.state) !== 'play') {
-              await touch('touchStart', [fp, { x: W * 0.75, y: H * 0.3, id: 9 }]);
-              await touch('touchEnd', [fp]);
-            }
-            await page.waitForTimeout(250);
-            const p = await pos();
-            moved = Math.hypot(p[0] - p0[0], p[1] - p0[1]);
+            why = await page.evaluate(() => { const g = window.game, i = g.input; return `state ${g.state}, finger ${i.joyId}, stick ${i.joyActive}, input ${i.enabled}, page classes "${document.body.className}", scene ${g.director?.inScene}, cutscene ${g.director?.busy}, joystick area ${getComputedStyle(document.querySelector('.joy-zone')).pointerEvents}`; }) + `, under the finger: ${below}; try ${attempt + 1}${interrupted ? ' (interrupted)' : ''}; events: ${await page.evaluate(() => (window.__tlog ?? []).join(' | '))}`;
+            await touch('touchEnd', []);
+            p1 = await pos();
+            if (!interrupted) break;
           }
-          const why = await page.evaluate(() => { const g = window.game, i = g.input; return `state ${g.state}, finger ${i.joyId}, stick ${i.joyActive}, input ${i.enabled}, page classes "${document.body.className}", scene ${g.director?.inScene}, cutscene ${g.director?.busy}, joystick area ${getComputedStyle(document.querySelector('.joy-zone')).pointerEvents}`; }) + `, under the finger: ${below}; events: ${await page.evaluate(() => (window.__tlog ?? []).join(' | '))}`;
-          await touch('touchEnd', []);
-          const p1 = await pos();
           T.check(moved > 0.6 && p1[0] > p0[0], `${tag}: ${label} moved the player ${moved.toFixed(2)} m (${why})`);
         };
         await walk(W * 0.22, H * 0.65, 'joystick');
