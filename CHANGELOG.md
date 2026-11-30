@@ -40,7 +40,7 @@ previous one and keeps your saves.
   top corners, and run as two CI jobs. They tap through the opening the way a player would
   (redoing a joystick drag a conversation interrupts), run at Low graphics, and wait out a fresh
   browser's shader compiling. All tests now run in the full Chromium rather than its separate
-  headless build, about twice as fast on CI. The Japanese tests check that every character is named
+  headless build. Together, these cut the phone and tablet job on CI from about 40 to 18 minutes. The Japanese tests check that every character is named
   the same way throughout.
 - The humanoid model builder is split into four smaller files. All 52 characters build
   exactly as before.
