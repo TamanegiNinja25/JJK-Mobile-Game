@@ -26,6 +26,7 @@ previous one and keeps your saves.
 - **Error log** (System tab): errors are kept on the phone, together with the game version and
   the phone's screen and browser. Nothing is sent anywhere. **Copy** or **Save as file** passes
   them on with a bug report, and **Clear** empties the log.
+- A cutscene that runs into an error now ends, instead of holding the game in the cutscene.
 
 ### Japanese
 - Every string is translated one way only (seven strings had two translations, and whichever
@@ -36,7 +37,10 @@ previous one and keeps your saves.
 - Screenshot tests compare 31 pictures of sorcerers and curses with reference pictures, so a
   change to how a model looks can't slip through unnoticed.
 - The phone and tablet tests check layout with either hand, check that no button covers the
-  top corners, and run as two CI jobs. The Japanese tests check that every character is named
+  top corners, and run as two CI jobs. They tap through the opening the way a player would
+  (redoing a joystick drag a conversation interrupts), run at Low graphics, and wait out a fresh
+  browser's shader compiling. All tests now run in the full Chromium rather than its separate
+  headless build, about twice as fast on CI. The Japanese tests check that every character is named
   the same way throughout.
 - The humanoid model builder is split into four smaller files. All 52 characters build
   exactly as before.
